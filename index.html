@@ -21,18 +21,110 @@
 
     canvas {
       display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    /* Discord widget */
+    .discord-panel {
+      position: fixed;
+      top: 50%;
+      right: 20px;
+      transform: translateY(-50%);
+      z-index: 10;
+      border: 1px solid #1a3a1a;
+      box-shadow: 0 0 18px rgba(0, 255, 60, 0.12);
+      background: rgba(5, 12, 5, 0.88);
+      border-radius: 4px;
+      overflow: hidden;
+      width: 320px;
+      height: 460px;
+    }
+
+    .discord-panel iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .discord-label {
+      position: fixed;
+      top: calc(50% - 250px);
+      right: 20px;
+      z-index: 10;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      color: #2a9e2a;
+      letter-spacing: 0.08em;
+      text-shadow: 0 0 6px rgba(0, 255, 60, 0.3);
+      width: 320px;
+      text-align: left;
+    }
+
+    /* Medium screens – shrink widget */
+    @media (max-width: 1100px) {
+      .discord-panel {
+        width: 280px;
+        height: 400px;
+        right: 14px;
+      }
+      .discord-label {
+        width: 280px;
+        right: 14px;
+        top: calc(50% - 220px);
+      }
+    }
+
+    /* Smaller tablets – move widget lower / smaller */
+    @media (max-width: 900px) {
+      .discord-panel {
+        width: 260px;
+        height: 340px;
+        top: auto;
+        bottom: 16px;
+        right: 12px;
+        transform: none;
+      }
+      .discord-label {
+        top: auto;
+        bottom: 364px;
+        right: 12px;
+        width: 260px;
+      }
+    }
+
+    /* Mobile – hide widget completely */
+    @media (max-width: 640px) {
+      .discord-panel,
+      .discord-label {
+        display: none;
+      }
     }
   </style>
 </head>
 <body>
+  <div class="discord-label">// discord</div>
+  <div class="discord-panel">
+    <iframe
+      src="https://discord.com/widget?id=1583511088929185884&theme=dark"
+      allowtransparency="true"
+      frameborder="0"
+      sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts">
+    </iframe>
+  </div>
+
   <script>
     let cols, rows;
     let fontSize = 14;
     let streams = [];
     let titleChars = [];
-    let glitchTimer = 0;
     let showCursor = true;
     let cursorBlink = 0;
+    let titleSize = 48;
+    let contentOffsetX = 0; // shifts title left when discord is visible
 
     const title = "TECHROT";
     const subtitle = "this site is a work in progress";
@@ -41,24 +133,50 @@
     function setup() {
       createCanvas(windowWidth, windowHeight);
       textFont("Courier New");
-      textSize(fontSize);
       textAlign(CENTER, CENTER);
+      updateLayout();
+      initStreams();
+      initTitleChars();
+    }
 
+    function updateLayout() {
+      // scale title based on width
+      if (width < 500) {
+        titleSize = 28;
+      } else if (width < 700) {
+        titleSize = 36;
+      } else if (width < 900) {
+        titleSize = 42;
+      } else {
+        titleSize = 48;
+      }
+
+      // shift content left when discord panel is on the right (wider screens)
+      if (width > 900) {
+        contentOffsetX = -90; // pull title a bit left so it doesn't collide
+      } else {
+        contentOffsetX = 0;
+      }
+
+      fontSize = width < 600 ? 12 : 14;
       cols = floor(width / fontSize);
       rows = floor(height / fontSize);
+    }
 
-      // matrix-style streams
+    function initStreams() {
+      streams = [];
       for (let i = 0; i < cols; i++) {
         streams.push({
           x: i,
           y: random(-rows, 0),
-          speed: random(0.3, 1.4),
-          length: floor(random(6, 22)),
-          chars: []
+          speed: random(0.25, 1.3),
+          length: floor(random(5, 20))
         });
       }
+    }
 
-      // prebuild title character objects for glitch
+    function initTitleChars() {
+      titleChars = [];
       for (let i = 0; i < title.length; i++) {
         titleChars.push({
           char: title[i],
@@ -69,9 +187,11 @@
     }
 
     function draw() {
-      background(5, 5, 5, 180); // slight trail
+      background(5, 5, 5, 180);
 
-      // draw falling streams
+      // falling code
+      textSize(fontSize);
+      textStyle(NORMAL);
       for (let s of streams) {
         for (let j = 0; j < s.length; j++) {
           let y = s.y - j;
@@ -83,12 +203,11 @@
           if (j === 0) {
             fill(180, 255, 180);
           } else {
-            let alpha = map(j, 0, s.length, 220, 30);
-            fill(0, 180, 40, alpha);
+            let alpha = map(j, 0, s.length, 210, 25);
+            fill(0, 170, 40, alpha);
           }
 
-          // occasional random char change
-          if (random() < 0.02) {
+          if (random() < 0.015) {
             text(random(charset), px, py);
           } else {
             text(random() < 0.7 ? "0" : "1", px, py);
@@ -97,78 +216,68 @@
 
         s.y += s.speed;
         if (s.y - s.length > rows) {
-          s.y = random(-30, -5);
-          s.speed = random(0.3, 1.4);
-          s.length = floor(random(6, 22));
+          s.y = random(-25, -4);
+          s.speed = random(0.25, 1.3);
+          s.length = floor(random(5, 20));
         }
       }
 
-      // title with occasional glitch
-      textSize(48);
+      // title
+      textSize(titleSize);
       textStyle(BOLD);
-      let titleWidth = textWidth(title);
-      let startX = width / 2 - titleWidth / 2 + 24;
+      let charSpacing = titleSize * 0.95;
+      let totalTitleWidth = title.length * charSpacing;
+      let startX = width / 2 - totalTitleWidth / 2 + contentOffsetX + charSpacing * 0.4;
+      let titleY = height / 2 - 28;
 
       for (let i = 0; i < titleChars.length; i++) {
         let tc = titleChars[i];
 
-        // random glitch trigger
-        if (random() < 0.008) {
+        if (random() < 0.007) {
           tc.glitch = true;
-          tc.timer = 4;
+          tc.timer = 5;
         }
 
         if (tc.glitch && tc.timer > 0) {
-          fill(255, 50, 50);
-          text(random(charset), startX + i * 48, height / 2 - 30);
+          fill(255, 40, 40);
+          text(random(charset), startX + i * charSpacing, titleY);
           tc.timer--;
           if (tc.timer <= 0) tc.glitch = false;
         } else {
           fill(50, 255, 80);
-          text(tc.char, startX + i * 48, height / 2 - 30);
+          text(tc.char, startX + i * charSpacing, titleY);
         }
       }
 
       // subtitle
-      textSize(16);
+      textSize(width < 500 ? 13 : 15);
       textStyle(NORMAL);
-      fill(0, 160, 50);
-      text(subtitle, width / 2, height / 2 + 30);
+      fill(0, 150, 45);
+      let subY = height / 2 + 26;
+      text(subtitle, width / 2 + contentOffsetX, subY);
 
       // blinking cursor
       cursorBlink++;
-      if (cursorBlink > 30) {
+      if (cursorBlink > 28) {
         showCursor = !showCursor;
         cursorBlink = 0;
       }
-
       if (showCursor) {
         fill(50, 255, 80);
-        text("_", width / 2 + textWidth(subtitle) / 2 + 12, height / 2 + 30);
+        let subWidth = textWidth(subtitle);
+        text("_", width / 2 + contentOffsetX + subWidth / 2 + 10, subY);
       }
 
-      // bottom status line
-      textSize(12);
-      fill(0, 100, 30);
-      text("// connection unstable  |  systems degrading  |  techrot.xyz", width / 2, height - 24);
+      // bottom status
+      textSize(11);
+      fill(0, 90, 25);
+      text("// connection unstable  |  systems degrading  |  techrot.xyz", width / 2, height - 18);
     }
 
     function windowResized() {
       resizeCanvas(windowWidth, windowHeight);
-      cols = floor(width / fontSize);
-      rows = floor(height / fontSize);
-
-      // rebuild streams on resize
-      streams = [];
-      for (let i = 0; i < cols; i++) {
-        streams.push({
-          x: i,
-          y: random(-rows, 0),
-          speed: random(0.3, 1.4),
-          length: floor(random(6, 22)),
-          chars: []
-        });
-      }
+      updateLayout();
+      initStreams();
     }
   </script>
 </body>
