@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>techrot</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050505;
+    }
+
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    let cols, rows;
+    let fontSize = 14;
+    let streams = [];
+    let titleChars = [];
+    let glitchTimer = 0;
+    let showCursor = true;
+    let cursorBlink = 0;
+
+    const title = "TECHROT";
+    const subtitle = "this site is a work in progress";
+    const charset = "01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン#:;%+=*@";
+
+    function setup() {
+      createCanvas(windowWidth, windowHeight);
+      textFont("Courier New");
+      textSize(fontSize);
+      textAlign(CENTER, CENTER);
+
+      cols = floor(width / fontSize);
+      rows = floor(height / fontSize);
+
+      // matrix-style streams
+      for (let i = 0; i < cols; i++) {
+        streams.push({
+          x: i,
+          y: random(-rows, 0),
+          speed: random(0.3, 1.4),
+          length: floor(random(6, 22)),
+          chars: []
+        });
+      }
+
+      // prebuild title character objects for glitch
+      for (let i = 0; i < title.length; i++) {
+        titleChars.push({
+          char: title[i],
+          glitch: false,
+          timer: 0
+        });
+      }
+    }
+
+    function draw() {
+      background(5, 5, 5, 180); // slight trail
+
+      // draw falling streams
+      for (let s of streams) {
+        for (let j = 0; j < s.length; j++) {
+          let y = s.y - j;
+          if (y < 0 || y >= rows) continue;
+
+          let px = s.x * fontSize + fontSize / 2;
+          let py = y * fontSize + fontSize / 2;
+
+          if (j === 0) {
+            fill(180, 255, 180);
+          } else {
+            let alpha = map(j, 0, s.length, 220, 30);
+            fill(0, 180, 40, alpha);
+          }
+
+          // occasional random char change
+          if (random() < 0.02) {
+            text(random(charset), px, py);
+          } else {
+            text(random() < 0.7 ? "0" : "1", px, py);
+          }
+        }
+
+        s.y += s.speed;
+        if (s.y - s.length > rows) {
+          s.y = random(-30, -5);
+          s.speed = random(0.3, 1.4);
+          s.length = floor(random(6, 22));
+        }
+      }
+
+      // title with occasional glitch
+      textSize(48);
+      textStyle(BOLD);
+      let titleWidth = textWidth(title);
+      let startX = width / 2 - titleWidth / 2 + 24;
+
+      for (let i = 0; i < titleChars.length; i++) {
+        let tc = titleChars[i];
+
+        // random glitch trigger
+        if (random() < 0.008) {
+          tc.glitch = true;
+          tc.timer = 4;
+        }
+
+        if (tc.glitch && tc.timer > 0) {
+          fill(255, 50, 50);
+          text(random(charset), startX + i * 48, height / 2 - 30);
+          tc.timer--;
+          if (tc.timer <= 0) tc.glitch = false;
+        } else {
+          fill(50, 255, 80);
+          text(tc.char, startX + i * 48, height / 2 - 30);
+        }
+      }
+
+      // subtitle
+      textSize(16);
+      textStyle(NORMAL);
+      fill(0, 160, 50);
+      text(subtitle, width / 2, height / 2 + 30);
+
+      // blinking cursor
+      cursorBlink++;
+      if (cursorBlink > 30) {
+        showCursor = !showCursor;
+        cursorBlink = 0;
+      }
+
+      if (showCursor) {
+        fill(50, 255, 80);
+        text("_", width / 2 + textWidth(subtitle) / 2 + 12, height / 2 + 30);
+      }
+
+      // bottom status line
+      textSize(12);
+      fill(0, 100, 30);
+      text("// connection unstable  |  systems degrading  |  techrot.xyz", width / 2, height - 24);
+    }
+
+    function windowResized() {
+      resizeCanvas(windowWidth, windowHeight);
+      cols = floor(width / fontSize);
+      rows = floor(height / fontSize);
+
+      // rebuild streams on resize
+      streams = [];
+      for (let i = 0; i < cols; i++) {
+        streams.push({
+          x: i,
+          y: random(-rows, 0),
+          speed: random(0.3, 1.4),
+          length: floor(random(6, 22)),
+          chars: []
+        });
+      }
+    }
+  </script>
+</body>
+</html>
